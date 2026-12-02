@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e6ebd5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121810" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="bindugo">
+<title>bindugo, Dec 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Layout: phone-first single column. Today card → stays → days → Echoes planner → "Bored?" ideas → safety. */
+:root{
+  --bg:#eef0e3; --surface:#f8f9f1; --ink:#1f2a1a; --muted:#5d6a54;
+  --line:#d4d9c3; --river:#56692b; --marigold:#b5852a; --river-soft:#e1e7cc; --mari-soft:#f0e6c9;
+  --good:#3d7a37; --warn:#8f6418; --bad:#a8432f; --bark:#7a5636;
+  --surface-2:#eef1e0; --glow-a:rgba(181,133,42,.14); --glow-b:rgba(86,105,43,.13); --wash-1:#e3e9cf; --wash-2:#f3efe0; --wash-3:#e6ecd6;
+  --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121810; --surface:#1a2217; --ink:#e5e9d8; --muted:#9ba78c; --line:#2c3726;
+  --river:#a6b96b; --marigold:#d8a64a; --river-soft:#252f1e; --mari-soft:#372e17;
+  --good:#8fc477; --warn:#d8a64a; --bad:#e08a72; --bark:#bf9068;
+  --surface-2:#1f2a1b; --glow-a:rgba(216,166,74,.10); --glow-b:rgba(120,150,70,.12); --wash-1:#141c11; --wash-2:#11160f; --wash-3:#18211a; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#121810; --surface:#1a2217; --ink:#e5e9d8; --muted:#9ba78c; --line:#2c3726;
+  --river:#a6b96b; --marigold:#d8a64a; --river-soft:#252f1e; --mari-soft:#372e17;
+  --good:#8fc477; --warn:#d8a64a; --bad:#e08a72; --bark:#bf9068;
+  --surface-2:#1f2a1b; --glow-a:rgba(216,166,74,.10); --glow-b:rgba(120,150,70,.12); --wash-1:#141c11; --wash-2:#11160f; --wash-3:#18211a; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 18px 72px;display:grid;gap:40px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5.5vw,48px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:18px;font-weight:600}
+p{margin:0}
+a{color:var(--river)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.small{font-size:14px}
+section{display:grid;gap:16px}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--river);outline-offset:2px}
+nav.jump{display:flex;gap:8px;flex-wrap:wrap}
+nav.jump a{font-size:14px;text-decoration:none;border:1px solid var(--line);background:var(--surface);padding:4px 12px;border-radius:999px;color:var(--ink)}
+.kicker{font-family:var(--mono);font-size:13px;color:var(--river);letter-spacing:.04em}
+.lede{max-width:62ch;color:var(--muted);font-size:17px}
+header{display:grid;gap:14px}
+
+/* today */
+.today{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--marigold);border-radius:14px;padding:18px 20px;display:grid;gap:10px}
+.today .row{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:baseline}
+.today ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.next{display:flex;gap:10px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--river-soft);color:var(--river)}
+.tag.show{background:var(--mari-soft);color:var(--warn)}
+
+/* stays */
+.stays{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.stay{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;align-content:start}
+.stay .when{font-family:var(--mono);font-size:12px;color:var(--river)}
+.stay p{font-size:14px;color:var(--muted)}
+.stay.now{border-color:var(--river);box-shadow:0 0 0 1px var(--river)}
+.btnlink{display:inline-block;font-size:14px;font-weight:600;text-decoration:none;border:1px solid var(--river);border-radius:8px;padding:4px 10px;justify-self:start}
+
+/* days */
+.timeline{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.day{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:8px 10px;text-align:left;display:grid;gap:2px}
+.day .d{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.day .t{font-weight:600;font-size:13.5px;line-height:1.3}
+.day[aria-selected="true"]{background:var(--river-soft);border-color:var(--river);border-top-color:var(--c)}
+.day.istoday .d::after{content:" · today";color:var(--marigold)}
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px}
+.slots{display:grid;gap:10px}
+.slot{display:grid;grid-template-columns:92px 1fr;gap:10px}
+.slot b{font-family:var(--mono);font-size:13px;color:var(--river);padding-top:2px}
+.slot ul{margin:0;padding-left:18px;display:grid;gap:3px}
+.note{background:var(--mari-soft);border-left:4px solid var(--marigold);padding:10px 14px;border-radius:6px;font-size:14.5px}
+.note.safe{background:var(--river-soft);border-color:var(--river)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:14px;height:4px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.navbtns{display:flex;gap:8px}
+.navbtns button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 12px}
+
+/* echoes */
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--surface);padding:6px 14px;border-radius:999px;font-size:14px}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sets{display:grid;gap:6px}
+.set{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--sc);border-radius:10px;padding:8px 12px}
+.set.mine{background:var(--river-soft)}
+.set .tm{font-family:var(--mono);font-size:13px}
+.set .nm{font-weight:600}
+.set .st{font-size:12.5px;color:var(--muted)}
+.star{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.star[aria-pressed="true"]{background:var(--river);color:var(--surface);border-color:var(--river)}
+.clash{font-size:12px;font-weight:600;color:var(--bad)}
+.stagekey{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)}
+.stagekey span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--sc)}
+@media (max-width:560px){.set{grid-template-columns:1fr auto}.set .tm{grid-column:1/-1}}
+
+/* ideas */
+.idea-ctrl{display:grid;gap:10px}
+.shuffle{background:var(--surface);border:1px dashed var(--marigold);border-radius:14px;padding:18px;display:grid;gap:8px;min-height:120px}
+.shuffle .cat{font-family:var(--mono);font-size:12px;color:var(--warn);text-transform:uppercase;letter-spacing:.06em}
+.bigbtn{background:var(--marigold);color:#1a1606;border:0;border-radius:10px;padding:10px 18px;font-weight:700;justify-self:start}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;align-content:start}
+.card .cat{font-family:var(--mono);font-size:11px;color:var(--river);text-transform:uppercase;letter-spacing:.06em}
+.card p{font-size:14px;color:var(--muted)}
+.card .tip{font-size:12.5px;font-weight:600;color:var(--warn)}
+
+/* safety */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:8px;align-content:start}
+.box ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:14.5px}
+.sos{display:flex;gap:10px;flex-wrap:wrap}
+.sos div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid}
+.sos b{font-family:var(--display);font-size:24px}
+.sos span{font-size:13px;color:var(--muted)}
+.check{display:grid;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 16px}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.check label:last-child{border-bottom:0}
+.check input{margin-top:5px;accent-color:var(--good);width:16px;height:16px}
+.check input:checked + span{text-decoration:line-through;color:var(--muted)}
+footer{font-size:13px;color:var(--muted);display:grid;gap:6px}
+
+
+/* ---------- flow: gradients ---------- */
+body{overflow-x:hidden;background-color:var(--bg);
+  background-image:
+    radial-gradient(70% 38% at 100% 6%,var(--glow-a),transparent 70%),
+    radial-gradient(60% 30% at 0% 38%,var(--glow-b),transparent 70%),
+    radial-gradient(70% 30% at 100% 70%,var(--glow-a),transparent 70%),
+    radial-gradient(60% 30% at 0% 95%,var(--glow-b),transparent 70%),
+    linear-gradient(180deg,var(--wash-1) 0%,var(--wash-2) 30%,var(--wash-3) 60%,var(--wash-2) 85%,var(--wash-1) 100%);
+  background-repeat:no-repeat;background-size:100% 100%;min-height:100%;
+  -webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+.today,.stay,.detail,.card,.box,.set,.check,.shuffle,.sos div,.plan-card{
+  background-image:linear-gradient(155deg,var(--surface) 0%,var(--surface-2) 100%)}
+.pl{background-image:linear-gradient(120deg,var(--bg) 0%,var(--surface-2) 100%)}
+.sec-head{border-bottom:0;position:relative;padding-bottom:10px}
+.sec-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--river) 0%,var(--marigold) 35%,transparent 85%);opacity:.55}
+.today{border-left:0;position:relative;overflow:hidden}
+.today::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,var(--marigold),var(--river))}
+.tabs button[aria-pressed="true"],.dfilter button[aria-pressed="true"]{background:linear-gradient(135deg,var(--river),var(--ink));border-color:transparent;color:var(--bg)}
+.bigbtn{background:linear-gradient(135deg,var(--marigold),#d9b35c)}
+.day[aria-selected="true"]{background:linear-gradient(160deg,var(--river-soft),var(--surface))}
+.hero{background:
+  radial-gradient(55% 70% at 88% 12%,rgba(214,180,94,.20),transparent 70%),
+  radial-gradient(60% 80% at 10% 0%,rgba(140,170,90,.16),transparent 70%),
+  linear-gradient(165deg,#28361f 0%,#1d2817 55%,#141c10 100%)}
+/* ---------- iPhone ---------- */
+.wrap{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));
+  padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(72px,calc(env(safe-area-inset-bottom) + 48px))}
+nav.jump{position:sticky;top:0;z-index:20;margin:0 -18px;padding:10px 18px;
+  padding-top:max(10px,env(safe-area-inset-top));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,transparent) 70%,transparent);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+nav.jump::-webkit-scrollbar{display:none}
+nav.jump a{flex:0 0 auto;min-height:36px;display:inline-flex;align-items:center}
+section{scroll-margin-top:64px}
+@media (max-width:600px){
+  .timeline{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:104px;overflow-x:auto;
+    scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .timeline::-webkit-scrollbar{display:none}
+  .day{scroll-snap-align:start;min-height:64px}
+  .slot{grid-template-columns:1fr;gap:4px}
+  .detail{padding:16px}
+  .tabs,.dfilter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tabs::-webkit-scrollbar,.dfilter::-webkit-scrollbar{display:none}
+  .tabs button,.dfilter button{flex:0 0 auto;min-height:36px}
+  .links a{padding:6px 11px}
+}
+/* hero: single-world dark map, same in both themes */
+.hero{position:relative;height:clamp(340px,46vw,460px);border-radius:18px;overflow:hidden;color:#e8ecd9;isolation:isolate}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-text{position:absolute;left:0;right:0;bottom:0;padding:28px clamp(18px,4vw,40px);display:grid;gap:6px;
+  background:radial-gradient(120% 95% at 0% 100%,rgba(29,40,23,.96) 0%,rgba(29,40,23,.75) 38%,rgba(29,40,23,0) 70%)}
+.hero .hk{font:500 12px/1.4 var(--mono);letter-spacing:.08em;color:#d6b45e}
+.hero h1{color:#f1f3e6;font-size:clamp(34px,6vw,64px);letter-spacing:-.02em;font-weight:700}
+.hero .hk-x{opacity:.85}
+@media (max-width:600px){.hero .hk-x{display:none}
+  .hero{height:auto;display:grid}
+  .hero canvas{position:relative;height:250px}
+  .hero-text{position:relative;background:none;padding:6px 18px 22px}}
+.hero .sub{font:500 clamp(17px,2.2vw,22px)/1.3 var(--display);color:#b7c39d;margin:0}
+/* day place filter */
+.dfilter{display:flex;gap:6px;flex-wrap:wrap}
+.dfilter button{border:1px solid var(--line);background:var(--surface);padding:4px 12px;border-radius:999px;font-size:13px}
+.dfilter button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pl .cat{font-family:var(--mono);font-size:11px;color:var(--river);text-transform:uppercase;letter-spacing:.06em}
+/* place rows */
+.places{display:grid;gap:8px}
+.places h4{margin:0;font-family:var(--mono);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:500}
+.pl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.pl .nm{font-weight:600;font-size:15px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted);align-items:center}
+.rate{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.rate::before{content:"★ ";color:var(--marigold)}
+.km{font-family:var(--mono);font-size:12.5px}
+.hrs{color:var(--warn);font-weight:600}
+.links{display:flex;gap:6px;flex-wrap:wrap}
+.links a{font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:3px 9px;background:var(--surface);white-space:nowrap}
+.links a:hover{border-color:var(--river)}
+@media (max-width:560px){.pl{grid-template-columns:1fr}}
+.card .meta{margin-top:2px}
+.card .links{margin-top:6px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="hero" role="img" aria-label="Topographic line map of Bindu's route: Bengaluru, Nandi Hills, and Pondicherry on the Bay of Bengal">
+    <canvas id="heroMap" aria-hidden="true"></canvas>
+    <div class="hero-text">
+      <div class="hk">3–15 DEC 2026 · SOLO<span class="hk-x"> · BENGALURU → NANDI HILLS → PONDICHERRY</span></div>
+      <h1>Bindu's solo India</h1>
+      <p class="sub">Echoes, the sea, then Fred.</p>
+    </div>
+  </div>
+  <p class="lede">Bindu, your whole trip on one page: where you sleep, your day plans, your Echoes set list, and a shuffle button for when you're bored. Comfort and safety first, nothing rushed.</p>
+
+</header>
+
+<nav class="jump" aria-label="Jump to section">
+    <a href="#today-h">Today</a><a href="#stays-h">Stays</a><a href="#days-h">Days</a><a href="#echoes-h">Echoes sets</a><a href="#ideas-h">Bored?</a><a href="#safe-h">Safety</a>
+  </nav>
+
+<section aria-labelledby="today-h">
+  <div class="sec-head"><h2 id="today-h">Right now</h2><span class="muted mono small" id="nowClock"></span></div>
+  <div class="today" id="today"></div>
+</section>
+
+<section aria-labelledby="stays-h">
+  <div class="sec-head"><h2 id="stays-h">Where you sleep</h2><span class="muted small">Tap to open in Google Maps</span></div>
+  <div class="stays" id="stays"></div>
+</section>
+
+<section aria-labelledby="days-h">
+  <div class="sec-head"><h2 id="days-h">Day by day</h2>
+    <div class="legend"><span style="--c:var(--marigold)">Show</span><span style="--c:var(--bark)">Travel</span><span style="--c:var(--good)">Slow day</span></div>
+  </div>
+  <div class="timeline" id="timeline" role="tablist" aria-label="Trip days"></div>
+  <div class="detail" id="detail" role="tabpanel" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="echoes-h">
+  <div class="sec-head"><h2 id="echoes-h">Echoes of Earth: your sets</h2><span class="muted small">Gates 1 PM · I've starred a starting plan. Tap ☆ to change it</span></div>
+  <div class="tabs" id="echoDay" role="group" aria-label="Festival day"></div>
+  <div class="tabs" id="echoView" role="group" aria-label="View"></div>
+  <div class="stagekey" id="stagekey"></div>
+  <div class="sets" id="sets"></div>
+</section>
+
+<section aria-labelledby="ideas-h">
+  <div class="sec-head"><h2 id="ideas-h">Bored? Get an idea</h2><span class="muted small" id="ideaCount"></span></div>
+  <div class="idea-ctrl">
+    <div class="tabs" id="ideaCity" role="group" aria-label="Where are you"></div>
+    <div class="tabs" id="ideaMood" role="group" aria-label="What are you in the mood for"></div>
+  </div>
+  <div class="shuffle" id="shuffle" aria-live="polite"></div>
+  <div class="cards" id="ideas"></div>
+</section>
+
+<section aria-labelledby="safe-h">
+  <div class="sec-head"><h2 id="safe-h">Safety &amp; comfort</h2></div>
+  <div class="sos">
+    <div><b class="mono">112</b><span>All-India emergency</span></div>
+    <div><b class="mono">1363</b><span>Tourist helpline (1800-11-1363)</span></div>
+    <div><b class="mono">108</b><span>Ambulance</span></div>
+  </div>
+  <div class="grid2">
+    <div class="box"><h3>Every day</h3><ul>
+      <li>Share live location with a friend at home for every transfer and every late night.</li>
+      <li>Only app cabs (Uber, Ola, Namma Yatri). Check the plate, sit behind the driver, and use "share trip".</li>
+      <li>Split cash and cards between two places. Passport in the hostel locker.</li>
+      <li>Save every stay pin offline in Google Maps. Phone at 100% when you head out, power bank in the bag.</li>
+      <li>If something feels off, walk into a busy café, hotel lobby or shop and call from there.</li>
+    </ul></div>
+    <div class="box"><h3>Festival nights</h3><ul>
+      <li>Hotel driver booked for both nights. Agree the pickup pin and time before you go in.</li>
+      <li>Only drink what you watched being poured, and never leave a drink unattended.</li>
+      <li>Pick a fixed meeting spot (a stage sign) in case your phone dies. Data often drops at big shows.</li>
+      <li>Leave 15 minutes before the last set ends to beat the crowd and the surge.</li>
+      <li>Nights near Nandi get to ~15°C. Bring a light layer.</li>
+    </ul></div>
+    <div class="box"><h3>Night buses (7 &amp; 11 Dec)</h3><ul>
+      <li>Book a well-reviewed operator on redBus and choose a seat or berth next to another woman where the app allows it. Lower berth is easiest.</li>
+      <li>Board from the operator's own office, not the roadside at Silk Board.</li>
+      <li>Phone, passport and cash in a small bag you sleep with.</li>
+      <li>Send a friend the bus number, plate and expected arrival time.</li>
+      <li>At a 5 AM arrival, wait for the Uber inside the bus office or a lit tea stall.</li>
+    </ul></div>
+    <div class="box"><h3>Pondicherry</h3><ul>
+      <li>White Town is walkable and busy into the evening. Stick to lit streets after 11 PM.</li>
+      <li>Don't swim at Rock Beach or the Promenade. At Paradise, Serenity or Auroville beach, only wade when it's calm and others are in.</li>
+      <li>Auroville is spread out and dark at night: book the ride back before sunset.</li>
+      <li>End of monsoon season, so carry a small umbrella.</li>
+    </ul></div>
+  </div>
+  <div class="check" id="todo"></div>
+</section>
+
+<footer>
+  <p>Checked 3 Dec 2026. Echoes of Earth: 5–6 Dec, foothills of Nandi Hills (Karahalli), 1–10 PM. Fred again..: 13 Dec, NICE Grounds at BIEC, Tumkur Road (an extra 12 Dec date was added). Opening hours change, so check before you go, especially Mondays, when many museums close.</p>
+  <p>Ratings, review counts, hours and locations: Google Maps, as of 3 Dec 2026. Distances are straight-line from your stay. Tap Directions for real travel time. Tap Map or Photos to see the place's photos on Google Maps.</p>
+  <p>Sources: <a href="https://ra.co/events/2577517">Resident Advisor</a> · <a href="https://www.district.in/events/echoes-of-earth-2026-buy-tickets">District</a> · <a href="https://www.timeout.com/india/news/its-true-fred-again-debuts-in-india-this-december-062326">Time Out</a> · <a href="https://djmag.com/news/fred-again-expands-india-tour-two-new-dates">DJ Mag</a> · <a href="https://www.hostelworld.com/hostels/p/339319/maison-monty/">Hostelworld</a> · <a href="https://www.timeout.com/bengaluru/bars/best-bars">Time Out Bengaluru bars</a> · <a href="https://www.outlookindia.com/traveller/destinations/8-ways-to-enjoy-pondicherry/">Outlook Traveller</a></p>
+</footer>
+</div>
+
+<script>
+/* ---------- storage (optional) ---------- */
+const S=(()=>{try{const s=window.localStorage;s.setItem('_t','1');s.removeItem('_t');return s}catch(e){return null}})();
+const get=(k,d)=>{try{const v=S&&S.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const put=(k,v)=>{try{S&&S.setItem(k,JSON.stringify(v))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- stays ---------- */
+const stays=[
+ {key:'brook',name:'HosteLife Bangalore, Brookfield',when:'3–4 Dec · 2 nights',area:'East Bengaluru (near Whitefield)',url:'https://maps.app.goo.gl/D33NksBntDsgYe9A6',
+  note:'~75–85 min from the airport. Check-in reportedly ends ~11–11:30 PM, so confirm a midnight arrival. About an hour from central Bengaluru.',from:3,to:4},
+ {key:'hema',name:'HemaGiri Palace',when:'5–6 Dec · 2 nights, late checkout 7th',area:'Near Nandi Hills / Chikkaballapur',url:'https://maps.app.goo.gl/uu8tbdbX9eJN63xD9',
+  note:'~8 km from Nandi Hills. Pure-veg hotel, breakfast 7:30–10. Ask the front desk for a driver both festival nights.',from:5,to:7},
+ {key:'monty',name:'Maison Monty',when:'8–11 Dec · arrive dawn 8th, night bus 11th',area:'95 Montorsier St, Pondicherry',url:'https://maps.app.goo.gl/3aVwdwWZjHnJty3MA',
+  note:'Heritage Franco-Tamil hostel, top-rated. ~1 km to Rock Beach, steps from Goubert Market.',from:8,to:11},
+ {key:'host',name:'The Hosteller, Indiranagar',when:'12–15 Dec · arrive ~5 AM 12th',area:'Indiranagar, Bengaluru',url:'https://maps.app.goo.gl/C647pvUQx8nS1jyx8',
+  note:'Cafés and 100 Feet Road on foot. Check-in is 2 PM, so ask for early check-in or bag storage for the 5 AM arrival.',from:12,to:15}
+];
+
+/* ---------- stay coordinates ---------- */
+const SC={brook:[12.96441,77.70697],hema:[13.32816,77.72600],monty:[11.93097,79.82696],host:[12.97251,77.64754]};
+
+/* ---------- places: [name, lat, lng, Google place id, rating, reviews, note] — Google Maps data, 3 Dec 2026 ---------- */
+const P={
+ cubbon:['Cubbon Park',12.97525,77.59289,'ChIJL2fQ53MWrjsRuN9D6aalLMY',4.4,143427,'Listed closed Mon · 6 AM–6 PM'],
+ lalbagh:['Lalbagh Botanical Garden',12.94942,77.58468,'ChIJHdPykcEVrjsRIr4v35kLEY4',4.4,179966,'5 AM–7 PM daily'],
+ sankey:['Sankey Tank',13.00930,77.57412,'ChIJzVAUlTIWrjsRJgrhXgyf-Gs',4.5,4219,''],
+ map:['MAP – Museum of Art & Photography',12.97460,77.59675,'ChIJK3WK06kXrjsRtJJUPxlNE4A',4.5,2866,'Closed Mon · Fri 10–6:30'],
+ ime:['Indian Music Experience',12.89178,77.58371,'ChIJq6oaOEcVrjsRaApSFOeyX_M',4.6,3636,'Closed Mon'],
+ vitm:['Visvesvaraya Museum',12.97516,77.59642,'ChIJqyoigt8VrjsRp_hKR5Y_1X8',4.6,17670,'9:30–6 daily'],
+ shanthi:['1Shanthiroad Studio/Gallery',12.96065,77.59493,'ChIJyY36ItoVrjsRjsfwY4tLw7w',4.4,282,'Fri–Sun only · 11–1 & 5–6'],
+ kcp:['Karnataka Chitrakala Parishath',12.98932,77.58074,'ChIJzRxhID4WrjsRMW9WwS2aSzo',4.5,21794,'Closed Mon'],
+ bic:['Bangalore International Centre',12.96669,77.63542,'ChIJhSp5dRwUrjsRNW96_uW6-Gk',4.6,4417,'11–8 daily, many events free'],
+ rangoli:['Rangoli Metro Art Center',12.97631,77.60379,'ChIJL8oz9HwWrjsRzjhm5CWU1p8',4.4,1565,'10–6 daily'],
+ krm:['K.R. Flower Market',12.95991,77.57862,'ChIJ_xC6VOEVrjsRy_ZNwGx87Ac',3.9,53209,'Flowers freshest before 8 AM'],
+ russell:['Russell Market',12.98496,77.60591,'ChIJPTQriWEWrjsRfaj0l22_Eq0',null,null,''],
+ comm:['Commercial Street',12.98224,77.60837,'ChIJbcFO0okWrjsRfRCaFtIVXbk',4.4,6162,''],
+ hum:['The Humming Tree',12.97112,77.64107,'ChIJVVVFg3sWrjsRDaEdPFzPJvc',4.5,388,'Closed Mon · 6 PM–12:30'],
+ kittyko:['Kitty Ko, The LaLiT Ashok',12.99242,77.58247,'ChIJvy_iAT8WrjsRee8cBIHqhdc',4.1,1620,'Mixed reviews on pricing: check before you order'],
+ aqua:['Aqua, The Park',12.97398,77.61989,'ChIJ67AqrJwWrjsRKwix2zjFOYA',4.1,3245,''],
+ champaca:['Champaca Bookstore & Café',12.98718,77.59599,'ChIJIYetAv0XrjsRxgT8FROZk_o',4.5,1856,'Closed Mon · 10–7'],
+ araku:['Araku Coffee, Indiranagar',12.96995,77.63917,'ChIJu3MeVd0XrjsRej9BlCg4hv4',4.0,2796,'8 AM–10:45 PM'],
+ dyu:['Dyu Art Café',12.93734,77.61765,'ChIJ80IECk8UrjsRqCffDjE09lw',4.4,21490,''],
+ brahmins:['Brahmins\' Coffee Bar',12.95397,77.56885,'ChIJ44pbo_AVrjsRZLlc5NF2IcA',4.5,23620,'Closed Sun · from 6 AM'],
+ soka:['SOKA Cocktail Bar',12.96512,77.63839,'ChIJC4jSzucVrjsR_TuLOhxNGCk',4.3,462,'Book ahead · 2-hr tables'],
+ mirth:['Mirth',12.98004,77.64046,'ChIJPy2HGPMXrjsR92XaiQBG7XA',4.6,248,'From 5:30 PM'],
+ bobs:['Bob\'s Bar',12.96713,77.64117,'ChIJSaulJR0UrjsR2T-ibTmBHfU',4.2,21275,''],
+ toit:['Toit',12.97954,77.64065,'ChIJc0JAFaUWrjsRRXSXJPX7YFo',4.5,63049,''],
+ blossom:['Blossom Book House',12.97429,77.60693,'ChIJq6qa730WrjsRuZg7TTRYPow',4.7,17871,''],
+ matteo:['Matteo Coffea',12.97428,77.60702,'ChIJd1HW9X0WrjsRlH0QQRJMAwk',4.3,7213,''],
+ vb:['Vidyarthi Bhavan',12.94505,77.57138,'ChIJNdCK6PIVrjsR3I4feeftf-0',4.2,59109,'Closed Fri · expect a queue'],
+ ctr:['Central Tiffin Room (CTR)',12.99823,77.56954,'ChIJ82NqvCUWrjsRC33A4yTYQWk',4.3,37928,''],
+ madavara:['Madavara Metro (for BIEC)',13.05743,77.47285,'ChIJb2MVG5EjrjsRjMVAmK9SkOw',4.5,2499,'Metro 5 AM–11 PM'],
+ biec:['NICE / BIEC Grounds',13.05753,77.47372,'ChIJ1UsuQwAjrjsR482afOWNTGI',4.4,930,'Fred again.. · 13 Dec'],
+ nandihills:['Nandi Hills viewpoint',13.37162,77.68706,'ChIJ35eevoHlsTsRwkfUB2thGL8',4.6,1463,'Queue by 5:30 AM for sunrise'],
+ bhoga:['Sri Bhoga Nandishwara Temple',13.38676,77.69806,'ChIJu77a6qnlsTsRLJzoNa_Wzjs',4.7,24257,'7:30 AM–7:30 PM'],
+ grover:['Grover Zampa Vineyards',13.28673,77.58246,'ChIJl7-DNcNvBREReuruZd7HhXs',3.7,917,'9–5 · book a tour · mixed reviews'],
+ rock:['Rock Beach Promenade',11.93390,79.83620,'ChIJJfOFaCBjUzoRIfJCm_X52q4',4.5,45066,'Car-free after 6 PM · no swimming'],
+ paradise:['Paradise Beach (Chunnambar boat house)',11.87527,79.82075,'ChIJo1jzhQ-eVDoR2jFPdIkq-E0',4.3,2092,'Boats 9–6 (from 6 AM Fri)'],
+ serenity:['Serenity Beach',11.97337,79.84487,'ChIJoRP3A6ZjUzoRxMA1IxiNz9A',4.2,2265,'Best at sunrise'],
+ avbeach:['Auroville Beach',11.98654,79.84966,'ChIJb2CXsBJkUzoRsfY29w1I3gk',4.1,3996,'Strong currents: wade, don\'t swim out'],
+ bharathi:['Bharathi Park',11.93302,79.83419,'ChIJSW_qs9RjUzoRmeMTilI_akg',4.2,8652,'6 AM–7 PM'],
+ ousteri:['Ousteri (Osudu) Lake',11.95774,79.74560,'ChIJPxxXQ6BgUzoRLZUAAsTt_LM',4.0,501,'Go early for birds'],
+ botanical:['Botanical Garden',11.93021,79.82242,'ChIJiYjRuINhUzoRp3qSQygfnEE',3.9,15605,'9–5'],
+ pmuseum:['Puducherry Museum',11.93449,79.83485,'ChIJIeb1h9ZjUzoRgdmFmre2eM0',4.1,8777,'Closed Mon · 10–6'],
+ aurodhan:['Aurodhan Art Gallery',11.94131,79.83588,'ChIJpzSNL9FjUzoRCQR4DljclBM',4.1,288,'Rating mostly reflects its guest rooms'],
+ avc:['Auroville Visitors Centre',12.00382,79.80110,'ChIJba71Q-lmUzoR3C-ta1Hu-w4',4.3,26505,'8–7:30 · UPI only for parking'],
+ matri:['Matrimandir Viewpoint',12.00448,79.80981,'ChIJPfFRgJNmUzoRT80l2FvJnaI',4.3,19145,'9–4:30 · 1.5 km forest walk from the Visitors Centre'],
+ adishakti:['Adishakti',11.98681,79.79202,'ChIJZyQxnNBmUzoRCoFULBgxBn4',4.7,333,'Check for shows'],
+ goubert:['Goubert Market',11.93537,79.82800,'ChIJ9RjEC3BhUzoRJi4-7G3ZY4g',4.1,418,'Go early, uneven floors'],
+ cda:['Café des Arts',11.93049,79.83127,'ChIJT21bCCtiUzoRz2HuhAzof0Y',3.9,6808,'8:30 AM–11 PM'],
+ coro:['Coromandel Café',11.93129,79.83417,'ChIJhYeDaStiUzoRkzSz_GifbvM',3.9,11361,'Garden seats = shorter wait'],
+ dreamers:['Dreamer\'s Café',12.00417,79.80115,'ChIJNVSZUOlmUzoRZLfVjuMIbTg',3.9,1168,'Next to the Visitors Centre'],
+ terrassen:['Terrassen Café (vegan)',11.98780,79.83563,'ChIJq8J_iuZlUzoRv_p6_FvOS-A',4.9,1592,'Closed Tue · from noon'],
+ natur:['Naturellement Garden Café',12.01639,79.80733,'ChIJv9g_U4tmUzoRer1HQswnSBE',4.5,1182,'Closed Tue'],
+ baker:['Baker Street',11.92924,79.82880,'ChIJR9H0goBhUzoRIk8vlmEefsw',4.3,15814,'From 7 AM'],
+ quiet:['Quiet Healing Center',11.97695,79.84542,'ChIJ2VUpQ_ZjUzoRPcNvc7fsA04',4.5,250,'8–5 · book a day ahead'],
+ catamaran:['Catamaran Brewing Co.',11.94030,79.82733,'ChIJg7VVIKJhUzoRqYxpReHouFQ',4.4,4044,'Try the taster tray'],
+
+ ngma:['NGMA Bengaluru',12.98941,77.58806,'ChIJqZQybIEWrjsRezNLL4Ju2Gk',4.4,2247,'Closed Mon · Fri 10–6 · ₹20'],
+ bodyraaga:['Body Raaga Wellness Spa, Jayanagar',12.93108,77.58596,'ChIJM7DPnKIVrjsRrP4JRdqEKuI',4.4,367,'Book on Fresha'],
+ bugle:['Bugle Rock Park',12.94271,77.56943,'ChIJmwJpvowVrjsR0JVGQxxLHms',4.5,25980,'Evenings 4–8:30 PM'],
+ mtr:['MTR (Mavalli Tiffin Rooms)',12.95518,77.58556,'ChIJaaWjpN0VrjsRAsmfiafDlN4',4.3,40124,'Closed Mon'],
+ silkboard:['Silk Board (bus boarding)',12.91695,77.62194,'ChIJ81gYJPMVrjsREgN6ptbWSaw',3.8,693,'Wait inside the operator office'],
+ nupachar:['Nandi Upachar',13.26827,77.71950,'ChIJp9Fm1urisTsRmkIDzb1XPew',4.2,47630,'Veg · 6 AM–11:30 PM'],
+ anthe:['Anthé',11.92543,79.83299,'ChIJkbmSCgBjUzoRa5ulxd_jq40',4.4,1937,'8 AM–midnight'],
+ villashanti:['Villa Shanti',11.92963,79.83311,'ChIJlc4YpitiUzoRdYwRO2XtHAY',4.3,9078,'Noon–10:30 PM'],
+ mperumal:['Maison Perumal (CGH Earth)',11.94045,79.83157,'ChIJrUk0LtZjUzoRFMP1DHNqkZ0',4.4,1178,'Courtyard thali lunch'],
+ breadchoc:['Bread & Chocolate',11.93650,79.83511,'ChIJUyNRcvtjUzoROa74RwzEDP8',4.1,5614,'From 8:15 AM'],
+ melwhisks:['Mel Whisks',11.93509,79.83091,'ChIJ6cP0PeljUzoR7_0TcqX9HoM',4.7,1342,'Rooftop · reviewers call it safe for solo travellers'],
+ lecafe:['Le Pondichéry – Café by the Sea',11.93336,79.83573,'ChIJzw8rgDBjUzoRLU9kTmRs9pY',4.1,74,'Sea-view café on the Promenade'],
+ avbakery:['Auroville Bakery',11.99004,79.83470,'ChIJbaO-pRxkUzoRMYTgExcKXuU',4.3,7243,'Go before 9 AM'],
+ bharatnivas:['Bharat Nivas',12.00675,79.80261,'ChIJRxfdgBBnUzoRLE1SvMLdvHg',4.6,128,''],
+ cluny:['Cluny Embroidery Society',11.92777,79.83338,'ChIJn9N6r2hjUzoRyOQp68bhZNc',4.0,54,'Tue–Sat 9–12 & 2–5'],
+ koshys:['Koshy\'s',12.97564,77.60140,'ChIJiUM0g3sWrjsRCjn7KPYh3gk',3.8,10633,'Go early for appam & stew'],
+ venkatappa:['Venkatappa Art Gallery',12.97424,77.59530,'ChIJKW2JvnAWrjsRUhxNZVxBjBc',4.2,1270,'10–5 · ₹20'],
+ ulsoor:['Ulsoor Lake',12.98325,77.61996,'ChIJWwLHKpAWrjsRLHdwWyGN2lw',4.2,4641,''],
+ luckychan:['Lucky Chan',12.97041,77.64276,'ChIJB5X5zngXrjsRrsj2foOpWzg',4.4,4210,'Indiranagar · busy weekends'],
+ laqua:['L\'Aqua',11.92713,79.83451,'ChIJXegNryxiUzoR7gDkKfJ7sF4',4.0,899,'Go for the sea view, not the food']
+};
+const stayName={brook:'HosteLife',hema:'HemaGiri',monty:'Maison Monty',host:'The Hosteller'};
+function km(a,b){const R=6371,t=x=>x*Math.PI/180;const dLa=t(b[0]-a[0]),dLo=t(b[1]-a[1]);
+  const h=Math.sin(dLa/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fmtKm=d=>d<1?`${Math.round(d*1000)} m`:`${d<10?d.toFixed(1):Math.round(d)} km`;
+const mapUrl=k=>{const p=P[k];return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p[0])}&query_place_id=${p[3]}`};
+const dirUrl=(k,s)=>{const p=P[k],o=SC[s];return `https://www.google.com/maps/dir/?api=1&origin=${o[0]},${o[1]}&destination=${encodeURIComponent(p[0])}&destination_place_id=${p[3]}`};
+function placeMeta(k,stayKeys){
+  const p=P[k];
+  const d=stayKeys.map(s=>`<span class="km">${fmtKm(km(SC[s],[p[1],p[2]]))} from ${stayName[s]}</span>`).join('');
+  return `<div class="meta">${p[4]?`<span class="rate">${p[4].toFixed(1)}</span><span>(${p[5].toLocaleString('en-IN')})</span>`:'<span>No rating</span>'}${d}${p[6]?`<span class="hrs">${esc(p[6])}</span>`:''}</div>`;
+}
+function placeLinks(k,s){return `<div class="links"><a href="${mapUrl(k)}">Map</a><a href="${mapUrl(k)}">📷 Photos</a><a href="${dirUrl(k,s)}">Directions</a></div>`}
+
+
+const PC={};
+Object.entries({
+ park:'cubbon lalbagh sankey bugle ulsoor bharathi ousteri botanical nandihills',
+ beach:'rock paradise serenity avbeach',
+ museum:'map ime vitm pmuseum ngma',
+ art:'shanthi kcp bic rangoli aurodhan avc adishakti venkatappa cluny bharatnivas',
+ sight:'bhoga matri',
+ market:'krm russell comm goubert',
+ music:'hum kittyko aqua biec',
+ cafe:'champaca araku dyu matteo blossom coro cda dreamers terrassen natur baker lecafe avbakery breadchoc',
+ food:'brahmins vb ctr mtr nupachar anthe villashanti mperumal koshys luckychan',
+ massage:'quiet bodyraaga',
+ bar:'soka mirth bobs toit catamaran laqua melwhisks grover',
+ transit:'madavara silkboard'
+}).forEach(([c,ks])=>ks.split(' ').forEach(k=>PC[k]=c));
+const dayCats=[['all','All'],['park','Park'],['beach','Beach'],['museum','Museum'],['art','Art space'],['sight','Sights'],['market','Market'],['music','Music'],['cafe','Café / calm'],['food','Food'],['massage','Massage'],['bar','Cozy bar'],['transit','Getting there']];
+let dayCat='all';
+/* places to show under each day (key list) */
+const dayPlaces={
+ 4:['map','ngma','champaca','blossom','rangoli'],
+ 5:['nupachar'],
+ 6:['nupachar','bhoga'],
+ 7:['bodyraaga','lalbagh','bugle','vb','mtr','silkboard'],
+ 8:['rock','lecafe','coro','villashanti','mperumal','goubert','pmuseum','anthe','melwhisks'],
+ 9:['serenity','avbakery','avc','matri','bharatnivas','terrassen','natur','quiet'],
+ 10:['rock','cluny','mperumal','breadchoc','coro','villashanti'],
+ 11:['paradise','botanical','bharathi','mperumal','breadchoc','anthe','lecafe'],
+ 12:['cubbon','koshys','venkatappa','kcp','rangoli','bobs','aqua','kittyko'],
+ 13:['cubbon','araku','madavara','biec'],
+ 14:['ulsoor','luckychan'],
+ 15:[]
+};
+
+/* ---------- days ---------- */
+const C={show:'var(--marigold)',travel:'var(--bark)',slow:'var(--good)'};
+const days=[
+ {n:3,dow:'Thu',t:'Fly in',k:'travel',stay:'brook',
+  slots:[['Afternoon',['DAC 14:45 → CCU 15:10 (6E 1106)','Kolkata: stay in the airport. Mishti doi + kathi roll at the domestic food court','Ask at Dhaka check-in if the bag goes through to Bengaluru','CCU 19:10 → BLR 21:50 (6E 6251)']],
+         ['Night',['Uber from the official pickup zone, ~75–85 min to Brookfield','Late bite near the hostel: Chokha Aahaar, The Mysore Cafe or Udupi Park. Keep an airport snack as backup']]],
+  safe:'HosteLife lists check-in ending around 11–11:30 PM. Message them today to confirm a midnight arrival. Share the Uber trip with someone.'},
+ {n:4,dow:'Fri',t:'MAP, NGMA, vintage camera',k:'slow',stay:'brook',
+  slots:[['Morning',['Hostel breakfast, or Third Wave Coffee / The Filter Coffee nearby','Uber ~13 km (up to an hour) to MAP']],
+         ['Afternoon',['MAP, then lunch at its café, Motto Cafe (chole bhature) or Eat Raja (juices)','NGMA in the 100-year-old Manikyavelu Mansion (₹20)','Church Street and MG Road if there\'s energy left']],
+         ['Evening',['100 Feet Road, Indiranagar, 6–7 PM: the vintage camera & vinyl stall outside Vapour Pub, and E-Studio antiques opposite','Dinner back near the hostel. Brookfield is about an hour from town']]],
+  safe:'Head back to Brookfield by Uber before 10 PM. Tomorrow is a long day.'},
+ {n:5,dow:'Sat',t:'Echoes · Day 1',k:'show',stay:'hema',
+  slots:[['Morning',['Check out of Brookfield at 11. Uber to HemaGiri, 1.5–2 h','Check-in from 2 PM. Drop the bags and go']],
+         ['Afternoon',['Lunch: the hotel, Bhukti Family Restaurant or Nanda Gokula (veg)','Gates 1 PM. No outside food or alcohol, so eat at the food court']],
+         ['Evening',['Your sets below: Henge → Thievery Corporation → Parra for Cuva','Pre-booked hotel driver back. Hotel Empire is 8 min away if you\'re hungry late']]],
+  safe:'HemaGiri is ~8 km from Nandi Hills. Ask the hotel for a driver both nights instead of relying on Uber out there, and agree a pickup point.'},
+ {n:6,dow:'Sun',t:'Echoes · Day 2',k:'show',stay:'hema',
+  slots:[['Morning',['Free breakfast 7:30–10, no alarm']],
+         ['Afternoon',['Lunch at Nandi Upachar (veg, 6 min drive)','Tamil Jazz Collective at 3 → Lubiana → Curtain Blue. Vinyl Tides on the Greener Side for a breather']],
+         ['Evening',['Yussef Dayes → Weval → Joris Voorn','Same driver plan. Suresh Gowda Miltry Hotel if you want a late non-veg meal']]],
+  safe:'Day 2 is when people get tired. Water, food before 6 PM, phone charged, leave with the driver on time.'},
+ {n:7,dow:'Mon',t:'Self-care → night bus',k:'travel',stay:'hema',night:'Overnight bus to Pondicherry',
+  slots:[['Morning',['Breakfast 7:30–10','Ask for late checkout till 3–4 PM. If not, leave the bag at reception, or use a SafeCloak locker at a metro station']],
+         ['Afternoon',['Uber to south Bengaluru (~2 h)','3 PM massage at Body Raaga Wellness Spa, Jayanagar (book on Fresha)','4:30 PM Lalbagh till it closes, or Bugle Rock Park for sunset (or the Bull Temple + Gandhi Bazaar stroll instead of the massage)']],
+         ['Night',['Dinner at Vidyarthi Bhavan (open Monday evening). MTR is closed on Mondays','Be at your bus operator\'s boarding point at Silk Board or Madiwala by 9:15 PM. Overnight bus to Pondicherry']]],
+  safe:'Silk Board junction is chaotic at night. Wait inside the operator\'s office, not on the roadside. Ask for a seat or berth next to another woman when you book. Message someone the bus number and plate.'},
+ {n:8,dow:'Tue',t:'Dawn in White Town',k:'slow',stay:'monty',
+  slots:[['Morning',['Arrive ~5–6 AM. Uber to the Promenade for sunrise, then Rock Beach','Maison Monty holds the bag until check-in','Breakfast at Le Café (24/7) or Coromandel Café']],
+         ['Afternoon',['French Quarter walk: Aurobindo Ashram, Sacred Heart Basilica, Our Lady of Angels, Manakula Vinayagar Temple','Lunch at Villa Shanti or Maison Perumal','Goubert Market and Nehru Street (or Puducherry Museum if it\'s hot)']],
+         ['Evening',['Dinner at Anthé (your must), Alvin Burger or La La Pizza','Then Mel Whisks Bar (solo-friendly, rooftop) or GMT ice cream']]],
+  safe:'Arriving at dawn: wait for the Uber inside the bus office or a lit tea stall, not on an empty road.'},
+ {n:9,dow:'Wed',t:'Auroville',k:'slow',stay:'monty',
+  slots:[['Morning',['Serenity Beach at sunrise, then the Serenity Beach bazaar','Breakfast at Auroville Bakery (go before 9)']],
+         ['Afternoon',['Auroville Visitors Centre → Matrimandir (your booked slot) → Bharat Nivas → Auroville Library','Lunch at Terrassen (vegan, open Wed) or Naturellement']],
+         ['Evening',['Optional: a treatment at Quiet Healing Center (by the sea, open till 5)','Back to town for dinner']]],
+  safe:'Auroville is spread out and dark at night. Pre-book the Uber or auto back before sunset.'},
+ {n:10,dow:'Thu',t:'Antiques, crafts, Tamil Quarter',k:'slow',stay:'monty',
+  slots:[['Morning',['Promenade + Rock Beach walk','Breakfast at Marc\'s Café or Conscious Café','Antiques: Geethanjali, Fhamitha Old Antiques, Curio Center, Art Antiqua']],
+         ['Afternoon',['Art: Mother Art Gallery, Cluny Embroidery Society (9–12 & 2–5, closed Sun–Mon)','Lunch at Maison Perumal or Bread & Chocolate','Heritage Town walk, then Chozhar Pattarai, Bharati Textiles, Chintz, Kalki, Jonaki, Meraki, Casablanca']],
+         ['Evening',['Dinner at Coromandel Café or Villa Shanti','Pondy After Hours if you want a night out']]],
+  safe:'Swaps: boutiques → Paradise Beach + mangroves; antiques → Puducherry Museum.'},
+ {n:11,dow:'Fri',t:'Slow beach day → night bus',k:'travel',stay:'monty',night:'Overnight bus to Bengaluru',
+  slots:[['Morning',['Sunrise on the Promenade, breakfast at Crêpe in Touch','Uber to Paradise Beach (boats from 6 AM on Fridays)']],
+         ['Afternoon',['Back by 4 PM. Lunch at Maison Perumal or Bread & Chocolate','Or Botanical Garden + Bharathi Park + an hour at the Ashram, or a spa']],
+         ['Night',['Early dinner at Anthé or Le Café','Uber to the bus 30 min early. Night bus ~10:15 PM → Bengaluru ~5 AM (A1 Travels lists ~₹700)']]],
+  safe:'Lower berth, valuables in the bag you sleep with, share the bus number and live location.'},
+ {n:12,dow:'Sat',t:'Cubbon, Church Street, camera',k:'slow',stay:'host',
+  slots:[['Morning',['Arrive ~5 AM near Silk Board, Uber to The Hosteller. Ask for early check-in','Cubbon Park with Cubbon Paint (Saturdays)','Breakfast at Koshy\'s, or Araku if you go back to Indiranagar first']],
+         ['Afternoon',['Venkatappa Art Gallery + Government Museum, or Chitrakala Parishath','Lunch on Church Street, then the weekend flea market and Rangoli Metro Art Centre']],
+         ['Evening',['Vintage camera on 100 Feet Road ~5 PM if you missed it on the 4th','Night: quiet coffee + early sleep, Bob\'s / Juke Bar, or techno at Aqua / Kitty Ko']]],
+  safe:'Fred also plays tonight, so traffic to the north-west will be heavy. After a night bus, the quiet option is the smart one.'},
+ {n:13,dow:'Sun',t:'Fred again..',k:'show',stay:'host',
+  slots:[['Morning',['Cubbon Park on Sunday (Cubbon Run, Hopcoms, the library)','Breakfast at Araku or the hostel']],
+         ['Afternoon',['A proper lunch by 11:30 near Indiranagar','Leave by 12:30 for NICE Grounds (~25 km, ~1.5 h). Show listed from 3 PM. Check the date on the ticket']],
+         ['Night',['Madavara metro is ~1 km from the grounds. Book the Uber home before the crowd leaves, or pre-buy the metro ticket']]],
+  safe:'Concert-goers report mobile data dying inside. Screenshot the ticket, carry some cash, bring an empty bottle, and agree a meeting point outside in case your phone dies.'},
+ {n:14,dow:'Mon',t:'Slow last day',k:'slow',stay:'host',
+  slots:[['Morning',['Ulsoor Lake walk','Breakfast at Umesh Dosa Point or the hostel']],
+         ['Afternoon',['Lunch at Mangalore Pearl, Ulsoor','Pick one: Bangalore Palace, Freedom Park, or Orion Mall / Decathlon / Mr DIY']],
+         ['Evening',['Farewell dinner: Lucky Chan (ramen), Brick Oven, or Khawa Karpo in Koramangala','Pack, sleep early']]],
+  safe:'Mondays close NGMA, MAP, MTR and Champaca. Swaps: Sankey Tank + Malleshwaram 8th Cross.'},
+ {n:15,dow:'Tue',t:'Fly home via Chennai',k:'travel',stay:'host',night:'Home in Dhaka',
+  slots:[['Morning',['Leave Indiranagar 4 h before departure (BLR ~26 km)','Ask at BLR check-in if the bag goes through to Dhaka','Chennai: 4 h layover for the domestic → international move. Aerohub food court if hungry']]]}
+];
+
+/* ---------- echoes schedule ---------- */
+const stages={red:['Red Riddler','#b5553a'],cor:['Corona Striker','#4f7f8c'],drg:['Dragon','#86689a'],big:['Big Trees','#5d8a3c'],grn:['Greener Side','#c09a3a']};
+const m=s=>{let[h,mm]=s.split(':').map(Number);if(h<12)h+=12;return h*60+mm};
+const raw={
+ 5:[['red','Sulk Station','3:00','4:00'],['red','Hashbass','4:30','5:30'],['red','When Chai Met Toast','6:00','7:00'],['red','Thievery Corporation','7:45','9:00'],
+    ['cor','Akashalive','3:45','4:45'],['cor','Ulloo','5:15','6:15'],['cor','Henge','6:45','8:00'],['cor','Parra for Cuva','8:45','10:00'],
+    ['drg','Priyansha','2:00','3:15'],['drg','Kamari','3:15','4:30'],['drg','FILM','4:30','6:00'],['drg','Rafiki','6:00','7:30'],['drg','Sweely','7:30','8:30'],['drg','Hearthug','8:30','10:00'],
+    ['big','Amit Nadig presents Amitharanga','2:00','3:00'],['big','Two Eyed Wizard','3:30','4:45'],['big','Notep','5:15','6:30'],['big','Alboe','7:00','8:15'],['big','Monophonik','8:30','10:00'],
+    ['grn','Nature Science Museum photo exhibits','2:00','6:00'],['grn','Intuitive Music Exploration × Xenkat','3:00','4:00'],['grn','Go With The Flow × Looroo Club','4:00','6:00'],['grn','Flow Zon × Lunasole','4:30','6:00'],['grn','Ukulele workshop × Kadence','4:30','5:30'],['grn','Darbuka workshop × Kadence','5:30','6:30']],
+ 6:[['red','Lubiana','4:00','5:00'],['red','Curtain Blue','5:30','6:30'],['red','Cosmo\'s Midnight','7:15','8:15'],['red','Meute','8:45','10:00'],
+    ['cor','Tamil Jazz Collective','3:00','4:00'],['cor','Notep','4:45','5:45'],['cor','Yussef Dayes','6:15','7:30'],['cor','Weval','8:00','9:00'],
+    ['drg','Santana','2:00','3:15'],['drg','Answer','3:15','4:45'],['drg','Fish56Octagon','4:45','6:30'],['drg','Anyasa b2b Arjun Vagale present Housewerk','6:30','8:30'],['drg','Joris Voorn','8:30','10:00'],
+    ['big','Sakré','3:00','4:15'],['big','Gndhi','4:30','5:30'],['big','Syeyl','6:00','7:15'],['big','Akashalive','7:30','8:30'],['big','Sound Therapy ft. Calm Choir, Life Enjoyers Club, Elvis Lobo, Ranjit Arapurakal','8:45','10:00'],
+    ['grn','Nature Science Museum photo exhibits','2:00','6:00'],['grn','Intuitive Music Exploration × Xenkat','3:00','4:00'],['grn','Vinyl Tides × Lunasole','3:00','6:00'],['grn','Where The River Grows × Looroo Club','4:00','6:00'],['grn','Flow Zon × Lunasole','4:30','6:00'],['grn','Ukulele workshop × Kadence','4:30','5:30'],['grn','Darbuka workshop × Kadence','5:30','6:30']]
+};
+const sets=[];
+for(const d of [5,6]) raw[d].forEach(([st,nm,a,b])=>sets.push({id:`${d}-${st}-${nm}`,day:d,st,nm,a:m(a),b:m(b),A:a,B:b}));
+const defaultPicks=['5-red-Sulk Station','5-drg-FILM','5-cor-Henge','5-red-Thievery Corporation','5-cor-Parra for Cuva',
+  '6-cor-Tamil Jazz Collective','6-red-Lubiana','6-red-Curtain Blue','6-cor-Yussef Dayes','6-cor-Weval','6-drg-Joris Voorn'];
+let picks=new Set(get('picks',defaultPicks));
+let eDay=get('eDay',5), eView=get('eView','mine');
+
+/* ---------- ideas ---------- */
+const moods=[['all','Anything'],['park','Park'],['beach','Beach'],['museum','Museum'],['art','Art space'],['market','Market'],['music','Music'],['cafe','Café / calm'],['massage','Massage'],['bar','Cozy bar']];
+const ideas={
+ blr:[
+  ['park','Cubbon Park','Old rain trees, bamboo groves, quiet benches in the city centre.','Mornings are best'],
+  ['park','Lalbagh Botanical Garden','The glasshouse, a lake, and a 3,000-million-year-old rock outcrop.','Go before 10 AM'],
+  ['park','Sankey Tank, Malleswaram','A local lakeside walk at golden hour. Pair it with CTR\'s benne dosa.',''],
+  ['museum','MAP – Museum of Art & Photography','Five floors of South Asian art and photography, with a rooftop restaurant.','Usually closed Mondays'],
+  ['museum','Indian Music Experience','Interactive music museum with a sound garden, in JP Nagar.','Check opening days'],
+  ['museum','Visvesvaraya Industrial & Technological Museum','Opposite MAP. Retro science halls, oddly charming.',''],
+  ['art','1Shanthiroad','Artist-run studio and gallery in an old house. Small shows, local scene.',''],
+  ['art','Karnataka Chitrakala Parishath','A campus of galleries, with folk and traditional painting.',''],
+  ['art','Bangalore International Centre','Talks, screenings and small concerts in Domlur.','Check this week\'s listings'],
+  ['art','Rangoli Metro Art Centre','Free rotating shows under the metro on MG Road.',''],
+  ['market','K.R. Market flower market','Mountains of jasmine and marigold at dawn. Loud, alive, beautiful.','6–8 AM, watch your phone'],
+  ['market','Russell Market, Shivajinagar','Heritage market hall, fruit and spice stalls, street food nearby.',''],
+  ['market','Commercial Street','Textiles, silver, kurtas. Good for souvenirs.',''],
+  ['music','The Humming Tree','Indiranagar venue for indie and electronic nights.','District / Insider'],
+  ['music','Kitty Ko, The LaLiT Ashok','Rooftop techno nights.',''],
+  ['music','Aqua at The Park','Deep and hypnotic techno nights on MG Road.',''],
+  ['music','BIC concerts','Carnatic, folk and jazz evenings. The local sound.',''],
+  ['cafe','Champaca','Bookstore, library and café in a garden bungalow. The calmest spot in the city.',''],
+  ['cafe','Araku Café, Indiranagar','Single-origin Indian coffee in a beautiful room.','Near your last stay'],
+  ['cafe','Dyu Art Café, Koramangala','Old Kerala-style house with art on the walls.',''],
+  ['cafe','Brahmin\'s Coffee Bar, Basavanagudi','Standing-only idli-vada-coffee institution. A pure local fix.','Mornings'],
+  ['massage','Ayurvedic massage in Indiranagar','Choose a well-reviewed, licensed spa or a hotel spa. Read recent reviews first.','Book ahead'],
+  ['bar','Soka','Tiny izakaya-style cocktail bar, on Asia\'s 50 Best Bars list.','Indiranagar · book'],
+  ['bar','Mirth','Cosy 65-seater off 100 Ft Road, old-Bangalore warmth.','Indiranagar'],
+  ['bar','Bob\'s Bar','Unfussy, cheap-ish, local crowd. Good for one beer and people-watching.','Indiranagar'],
+  ['bar','Toit','Indiranagar\'s classic brewpub. Lively, easy solo.','']
+ ],
+ nandi:[
+  ['park','Nandi Hills sunrise','Clouds below you if you\'re lucky. Tipu\'s Drop, old fort walls.','Gates ~6 AM'],
+  ['museum','Bhoga Nandeeshwara Temple','9th-century stone temple at the foothills. Quiet, beautifully carved.',''],
+  ['cafe','Slow hotel morning','Nothing planned is the plan. Book, chai, sun.',''],
+  ['bar','Vineyard tour near Nandi','Grover Zampa\'s Nandi Valley estate does tours and tastings.','Book · sober driver'],
+  ['music','Echoes Greener Side','Vinyl Tides, workshops, flow sessions. The festival\'s gentle corner.','5–6 Dec'],
+  ['art','Echoes art installations','Big installations from upcycled materials around the grounds. Walk them in daylight.','5–6 Dec']
+ ],
+ pdy:[
+  ['beach','Rock Beach promenade','Sea wall walk, car-free in the evenings. Look, don\'t swim.','~1 km from your stay'],
+  ['beach','Paradise Beach','Boat through Chunnambar backwaters to a sandbar.','Morning boats'],
+  ['beach','Serenity Beach','Surfers and slow cafés. Lessons if you\'re curious.',''],
+  ['beach','Auroville Beach','Quieter, local feel, sunset.',''],
+  ['park','Bharathi Park','Small, green, the heart of White Town.','Dusk'],
+  ['park','Ousteri Lake','Pelicans and painted storks after the monsoon. Very peaceful.','Early morning'],
+  ['park','Botanical Garden','French-era garden near the bus stand.',''],
+  ['museum','Pondicherry Museum','Chola bronzes, French-era rooms. Small and calm.','Check hours'],
+  ['art','Aurodhan Art Gallery','Contemporary Indian art in White Town.',''],
+  ['art','Auroville Visitor Centre','Exhibitions, crafts, Matrimandir viewing point.',''],
+  ['art','Adishakti','Performing-arts lab near Auroville. Check for shows.',''],
+  ['market','Goubert Market (Grand Bazaar)','Flowers, fruit, fish, chaos. Steps from Maison Monty.','Go early'],
+  ['market','Auroville boutiques','Handmade paper, pottery, incense, linens.',''],
+  ['music','Auroville community events','Sound baths, jazz nights, ambient sessions. Check the events board.',''],
+  ['cafe','Café des Arts','Colonial house, art on the walls, a White Town classic.',''],
+  ['cafe','Coromandel Café','Garden courtyard, long lunches.',''],
+  ['cafe','Dreamer\'s Café / Terrassen / Naturellement','Auroville\'s green, slow cafés.',''],
+  ['cafe','Baker Street','Croissants and coffee for an early start.',''],
+  ['massage','Quiet Healing Center, Auroville','Oceanside centre: massage, reflexology, shiatsu.','Book a day ahead'],
+  ['massage','Ayurvedic massage, White Town','Plenty of small centres. Choose one with recent good reviews.',''],
+  ['bar','Catamaran Brewing Co.','Craft brewery in a heritage building. Easy solo.',''],
+  ['bar','L\'Aqua','On the rocks by the sea. Sunset drink.',''],
+  ['bar','DeBussy','Cheap, unpretentious, very Pondy.','']
+ ]
+};
+const cityNames={blr:'Bengaluru',nandi:'Nandi Hills',pdy:'Pondicherry'};
+const cityStays={blr:['host','brook'],nandi:['hema'],pdy:['monty']};
+const ideaKey={'Cubbon Park':'cubbon','Lalbagh Botanical Garden':'lalbagh','Sankey Tank, Malleswaram':'sankey','MAP – Museum of Art & Photography':'map',
+ 'Indian Music Experience':'ime','Visvesvaraya Industrial & Technological Museum':'vitm','1Shanthiroad':'shanthi','Karnataka Chitrakala Parishath':'kcp',
+ 'Bangalore International Centre':'bic','Rangoli Metro Art Centre':'rangoli','K.R. Market flower market':'krm','Russell Market, Shivajinagar':'russell',
+ 'Commercial Street':'comm','The Humming Tree':'hum','Kitty Ko, The LaLiT Ashok':'kittyko','Aqua at The Park':'aqua','BIC concerts':'bic',
+ 'Champaca':'champaca','Araku Café, Indiranagar':'araku','Dyu Art Café, Koramangala':'dyu','Brahmin\'s Coffee Bar, Basavanagudi':'brahmins',
+ 'Soka':'soka','Mirth':'mirth','Bob\'s Bar':'bobs','Toit':'toit','Nandi Hills sunrise':'nandihills','Bhoga Nandeeshwara Temple':'bhoga',
+ 'Vineyard tour near Nandi':'grover','Rock Beach promenade':'rock','Paradise Beach':'paradise','Serenity Beach':'serenity','Auroville Beach':'avbeach',
+ 'Bharathi Park':'bharathi','Ousteri Lake':'ousteri','Botanical Garden':'botanical','Pondicherry Museum':'pmuseum','Aurodhan Art Gallery':'aurodhan',
+ 'Auroville Visitor Centre':'avc','Adishakti':'adishakti','Goubert Market (Grand Bazaar)':'goubert','Café des Arts':'cda','Coromandel Café':'coro',
+ 'Dreamer\'s Café / Terrassen / Naturellement':'terrassen','Baker Street':'baker','Quiet Healing Center, Auroville':'quiet','Catamaran Brewing Co.':'catamaran','L\'Aqua':'laqua'};
+let iCity=null, iMood=get('mood','all'), lastShuffle=null;
+
+const todo=['Message HosteLife: confirm midnight check-in on 3 Dec','Matrimandir slot for 9 Dec (book the day dates open)','Overnight bus Bengaluru → Pondicherry, 7 Dec (~10 PM, Silk Board/Madiwala)',
+ 'Night bus Pondicherry → Bengaluru, 11 Dec','Body Raaga massage, 7 Dec 3 PM (Fresha)','Ask HemaGiri for a driver both Echoes nights + late checkout 7th',
+ 'Ask The Hosteller for early check-in / bag storage on 12 Dec','Echoes + Fred tickets saved offline (screenshots)','Live-location sharing set up with a friend at home','Power bank, light layer, small umbrella, some cash'];
+let done=get('done3',[]);
+
+/* ---------- date helpers (IST) ---------- */
+function ist(){const n=new Date();const u=n.getTime()+n.getTimezoneOffset()*6e4;return new Date(u+5.5*36e5)}
+function tripDayNum(){const t=ist();if(t.getFullYear()!==2026||t.getMonth()!==11)return t<new Date(2026,11,3)?2:16;return t.getDate()}
+
+/* ---------- render: today ---------- */
+function renderToday(){
+  const t=ist(), dn=tripDayNum();
+  $('nowClock').textContent='India time '+t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  let d=days.find(x=>x.n===dn), pre='';
+  if(dn<3){d=days[0];pre='Trip starts '+'Thu 3 Dec · first up:'}
+  if(dn>15){$('today').innerHTML='<h3>Trip complete</h3><p class="muted">Scroll down for the whole thing, or shuffle ideas for next time.</p>';return}
+  const st=stays.find(s=>s.key===d.stay);
+  const nextShow=dn<=5?['Echoes Day 1','5 Dec · gates 1 PM',5]:dn<=6?['Echoes Day 2','6 Dec · gates 1 PM',6]:dn<=13?['Fred again..','13 Dec · NICE Grounds',13]:null;
+  const left=nextShow?nextShow[2]-dn:0;
+  $('today').innerHTML=`<div class="row"><span class="tag ${d.k==='show'?'show':''}">${pre||'Today'} · ${d.dow} ${d.n} Dec</span><h3>${esc(d.t)}</h3></div>
+   <ul>${d.slots.map(s=>`<li><b>${s[0]}:</b> ${esc(s[1][0])}</li>`).join('')}</ul>
+   <div class="next"><span class="muted small">Sleep: ${d.night?esc(d.night):`<a href="${st.url}">${esc(st.name)}</a>`}</span>
+   ${nextShow?`<span class="muted small">· Next show: <b style="color:var(--ink)">${nextShow[0]}</b> ${left===0?'(today)':`in ${left} day${left>1?'s':''}`}</span>`:''}</div>
+   <button class="btnlink" style="background:transparent;color:var(--river)" data-goto="${days.indexOf(d)}">Open full day →</button>`;
+}
+
+/* ---------- render: stays ---------- */
+function renderStays(){
+  const dn=tripDayNum();
+  $('stays').innerHTML=stays.map(s=>`<div class="stay ${dn>=s.from&&dn<=s.to?'now':''}"><span class="when">${s.when}</span><h3>${esc(s.name)}</h3><p>${esc(s.area)}</p><p>${esc(s.note)}</p><a class="btnlink" href="${s.url}">Open in Maps</a></div>`).join('');
+}
+
+
+function placesBlock(x){
+  const ks=dayPlaces[x.n]||[]; if(!ks.length) return '';
+  const present=dayCats.filter(([c])=>c==='all'||ks.some(k=>PC[k]===c));
+  if(!present.some(([c])=>c===dayCat)) dayCat='all';
+  const shown=ks.filter(k=>dayCat==='all'||PC[k]===dayCat);
+  const lab=Object.fromEntries(dayCats);
+  return `<div class="places"><h4>Places today · distance from ${stayName[x.stay]}</h4>
+   <div class="dfilter" role="group" aria-label="Filter today's places">${present.map(([c,l])=>`<button data-dcat="${c}" aria-pressed="${c===dayCat}">${l}${c==='all'?'':` (${ks.filter(k=>PC[k]===c).length})`}</button>`).join('')}</div>
+   ${shown.map(k=>`<div class="pl"><div><span class="cat">${lab[PC[k]]||''}</span><div class="nm">${esc(P[k][0])}</div>${placeMeta(k,[x.stay])}</div>${placeLinks(k,x.stay)}</div>`).join('')}</div>`;
+}
+/* ---------- render: days ---------- */
+let sel=Math.max(0,days.findIndex(x=>x.n===tripDayNum()));
+function renderDays(){
+  const dn=tripDayNum();
+  $('timeline').innerHTML=days.map((x,i)=>`<button class="day ${x.n===dn?'istoday':''}" style="--c:${C[x.k]}" role="tab" aria-selected="${i===sel}" data-i="${i}"><span class="d">${x.dow} ${x.n}</span><span class="t">${esc(x.t)}</span></button>`).join('');
+  try{const tl=$('timeline'),t=tl.querySelector('[aria-selected="true"]');if(t&&tl.scrollWidth>tl.clientWidth)tl.scrollLeft=t.offsetLeft-tl.offsetLeft-(tl.clientWidth-t.clientWidth)/2}catch(e){}
+  const x=days[sel], st=stays.find(s=>s.key===x.stay);
+  $('detail').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+     <div><span class="mono muted small">${x.dow} ${x.n} Dec</span><h3 style="font-size:22px">${esc(x.t)}</h3></div>
+     <div class="navbtns"><button data-step="-1" aria-label="Previous day">←</button><button data-step="1" aria-label="Next day">→</button></div></div>
+   <div class="slots">${x.slots.map(s=>`<div class="slot"><b>${s[0]}</b><ul>${s[1].map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div>
+   ${x.safe?`<div class="note safe"><b>Safety:</b> ${esc(x.safe)}</div>`:''}
+   ${placesBlock(x)}
+   <p class="small muted">Sleep: ${x.night?esc(x.night):`<a href="${st.url}">${esc(st.name)}</a>`}</p>`;
+}
+
+/* ---------- render: echoes ---------- */
+function clashes(s){return sets.filter(o=>o!==s&&o.day===s.day&&picks.has(o.id)&&o.st!=='grn'&&s.st!=='grn'&&o.a<s.b&&s.a<o.b).map(o=>[o.nm,Math.min(o.b,s.b)-Math.max(o.a,s.a)])}
+function renderEchoes(){
+  $('echoDay').innerHTML=[5,6].map(d=>`<button data-eday="${d}" aria-pressed="${d===eDay}">${d===5?'Sat 5 Dec':'Sun 6 Dec'}</button>`).join('');
+  $('echoView').innerHTML=[['mine','My plan'],['all','Full schedule']].map(([k,l])=>`<button data-eview="${k}" aria-pressed="${k===eView}">${l}</button>`).join('');
+  $('stagekey').innerHTML=Object.values(stages).map(([n,c])=>`<span style="--sc:${c}">${n}</span>`).join('');
+  let list=sets.filter(s=>s.day===eDay&&(eView==='all'||picks.has(s.id))).sort((a,b)=>a.a-b.a||a.st.localeCompare(b.st));
+  $('sets').innerHTML=list.length?list.map(s=>{
+    const mine=picks.has(s.id), cl=mine?clashes(s):[];
+    return `<div class="set ${mine?'mine':''}" style="--sc:${stages[s.st][1]}"><span class="tm">${s.A}–${s.B}</span>
+      <div><div class="nm">${esc(s.nm)}</div><div class="st">${stages[s.st][0]}${cl.length?` · <span class="clash">overlaps ${cl.map(c=>`${esc(c[0])} by ${c[1]} min`).join(', ')}</span>`:''}</div></div>
+      <button class="star" data-pick="${esc(s.id)}" aria-pressed="${mine}">${mine?'★ In plan':'☆ Add'}</button></div>`}).join('')
+    :'<p class="muted">No sets picked for this day yet. Switch to Full schedule and tap ☆.</p>';
+}
+
+/* ---------- render: ideas ---------- */
+function defaultCity(){const d=tripDayNum();return d>=5&&d<=7?'nandi':d>=8&&d<=11?'pdy':'blr'}
+function pool(){return ideas[iCity].filter(x=>iMood==='all'||x[0]===iMood)}
+function renderIdeas(){
+  if(!iCity)iCity=defaultCity();
+  $('ideaCity').innerHTML=Object.entries(cityNames).map(([k,l])=>`<button data-icity="${k}" aria-pressed="${k===iCity}">${l}${k===defaultCity()?' · you\'re here':''}</button>`).join('');
+  $('ideaMood').innerHTML=moods.map(([k,l])=>`<button data-imood="${k}" aria-pressed="${k===iMood}">${l}</button>`).join('');
+  const p=pool(), lab=Object.fromEntries(moods);
+  $('ideaCount').textContent=`${p.length} idea${p.length===1?'':'s'} in ${cityNames[iCity]}`;
+  $('ideas').innerHTML=p.length?p.map(([c,n,d,t])=>{const k=ideaKey[n];return `<div class="card"><span class="cat">${lab[c]}</span><h3>${esc(n)}</h3><p>${esc(d)}</p>${t?`<span class="tip">${esc(t)}</span>`:''}${k?placeMeta(k,cityStays[iCity])+placeLinks(k,cityStays[iCity][0]):''}</div>`}).join('')
+    :`<p class="muted">Nothing for that mood in ${cityNames[iCity]}. Try "Anything" or another place.</p>`;
+  showShuffle(false);
+}
+function showShuffle(roll){
+  const p=pool(), lab=Object.fromEntries(moods);
+  if(!p.length){$('shuffle').innerHTML='<p class="muted">Pick another mood to shuffle.</p>';return}
+  if(roll||!lastShuffle||!p.includes(lastShuffle)){let c;do{c=p[Math.floor(Math.random()*p.length)]}while(p.length>1&&c===lastShuffle);lastShuffle=c}
+  const [c,n,d,t]=lastShuffle, k=ideaKey[n];
+  $('shuffle').innerHTML=`<span class="cat">${lab[c]} · ${cityNames[iCity]}</span><h3 style="font-size:22px">${esc(n)}</h3><p class="muted">${esc(d)}</p>${t?`<span class="tip" style="color:var(--warn);font-weight:600;font-size:13px">${esc(t)}</span>`:''}
+   ${k?placeMeta(k,cityStays[iCity])+placeLinks(k,cityStays[iCity][0]):''}
+   <button class="bigbtn" id="roll">Shuffle again ↻</button>`;
+}
+
+/* ---------- render: checklist ---------- */
+function renderTodo(){
+  $('todo').innerHTML=`<p style="padding:10px 0 4px;font-weight:600">Before each move · ${done.length}/${todo.length}</p>`+todo.map((t,i)=>`<label for="c${i}"><input type="checkbox" id="c${i}" data-i="${i}" ${done.includes(i)?'checked':''}><span>${esc(t)}</span></label>`).join('');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.i!==undefined&&b.classList.contains('day')){sel=+b.dataset.i;dayCat='all';renderDays();}
+  else if(b.dataset.dcat){dayCat=b.dataset.dcat;renderDays();}
+  else if(b.dataset.step){sel=(sel+ +b.dataset.step+days.length)%days.length;dayCat='all';renderDays();}
+  else if(b.dataset.goto!==undefined){sel=+b.dataset.goto;renderDays();document.getElementById('days-h').scrollIntoView();}
+  else if(b.dataset.eday){eDay=+b.dataset.eday;put('eDay',eDay);renderEchoes();}
+  else if(b.dataset.eview){eView=b.dataset.eview;put('eView',eView);renderEchoes();}
+  else if(b.dataset.pick){const id=b.dataset.pick;picks.has(id)?picks.delete(id):picks.add(id);put('picks',[...picks]);renderEchoes();}
+  else if(b.dataset.icity){iCity=b.dataset.icity;renderIdeas();}
+  else if(b.dataset.imood){iMood=b.dataset.imood;put('mood',iMood);renderIdeas();}
+  else if(b.id==='roll'){showShuffle(true);}
+});
+$('timeline').addEventListener('keydown',e=>{
+  if(!['ArrowRight','ArrowLeft'].includes(e.key))return;
+  sel=(sel+(e.key==='ArrowRight'?1:-1)+days.length)%days.length;renderDays();
+  $('timeline').querySelector(`[data-i="${sel}"]`).focus();
+});
+$('todo').addEventListener('change',e=>{
+  const i=+e.target.dataset.i; done=e.target.checked?[...new Set([...done,i])]:done.filter(x=>x!==i); put('done3',done); renderTodo();
+});
+
+
+/* ---------- hero map (canvas contour lines) ---------- */
+(function(){
+  const cv=document.getElementById('heroMap'); if(!cv||!cv.getContext) return;
+  let LNG=[76.45,80.45]; const LAT=[11.3,13.75];
+  const coast=[[14.1,80.25],[13.2,80.30],[12.6,80.22],[12.2,79.98],[11.93,79.84],[11.55,79.76],[11.0,79.80]];
+  const coastLng=la=>{for(let i=0;i<coast.length-1;i++){const[a1,o1]=coast[i],[a2,o2]=coast[i+1];if(la<=a1&&la>=a2){const t=(a1-la)/(a1-a2);return o1+(o2-o1)*t}}return 80};
+  const bump=(la,lo,cla,clo,amp,sg)=>amp*Math.exp(-(((la-cla)**2)+((lo-clo)**2))/(2*sg*sg));
+  const field=(la,lo)=>bump(la,lo,13.37,77.68,1,.17)*(1+.05*Math.sin(Math.atan2(la-13.37,lo-77.68)*5));
+  function draw(){
+    const dpr=Math.min(window.devicePixelRatio||1,2), w=cv.clientWidth, h=cv.clientHeight;
+    if(!w||!h) return; LNG=[w<600?75.8:76.45,80.45];
+    cv.width=w*dpr; cv.height=h*dpr;
+    const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,w,h);
+    const X=lo=>(lo-LNG[0])/(LNG[1]-LNG[0])*w, Y=la=>(LAT[1]-la)/(LAT[1]-LAT[0])*h;
+    const LO=x=>LNG[0]+x/w*(LNG[1]-LNG[0]), LA=y=>LAT[1]-y/h*(LAT[1]-LAT[0]);
+    // coastline
+    c.strokeStyle='rgba(214,226,180,.3)'; c.lineWidth=1; c.beginPath();
+    for(let y=0;y<=h;y+=4){const x=X(coastLng(LA(y)));y?c.lineTo(x,y):c.moveTo(x,y)} c.stroke();
+    // contours via marching squares
+    const st=5, cols=Math.ceil(w/st)+1, rows=Math.ceil(h/st)+1, g=new Float32Array(cols*rows);
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)g[j*cols+i]=field(LA(j*st),LO(i*st));
+    const levels=[.1,.2,.31,.43,.55,.67,.78,.88,.95];
+    levels.forEach((L,li)=>{
+      c.strokeStyle='rgba(214,226,180,.24)'; c.lineWidth=1;
+      c.beginPath();
+      for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
+        const x=i*st,y=j*st; if(LO(x)>coastLng(LA(y))) continue;
+        const a=g[j*cols+i],b=g[j*cols+i+1],cc=g[(j+1)*cols+i+1],d=g[(j+1)*cols+i];
+        const k=(a>L?8:0)|(b>L?4:0)|(cc>L?2:0)|(d>L?1:0); if(k===0||k===15) continue;
+        const t=(p,q)=>(L-p)/(q-p);
+        const T=[x+st*t(a,b),y], R=[x+st,y+st*t(b,cc)], B=[x+st*t(d,cc),y+st], Lp=[x,y+st*t(a,d)];
+        const seg=(p1,p2)=>{c.moveTo(p1[0],p1[1]);c.lineTo(p2[0],p2[1])};
+        switch(k){case 1:case 14:seg(Lp,B);break;case 2:case 13:seg(B,R);break;case 3:case 12:seg(Lp,R);break;
+          case 4:case 11:seg(T,R);break;case 5:seg(Lp,T);seg(B,R);break;case 6:case 9:seg(T,B);break;
+          case 7:case 8:seg(Lp,T);break;case 10:seg(T,R);seg(Lp,B);break;}
+      }
+      c.stroke();
+    });
+    // route
+    const P=(la,lo)=>[X(lo),Y(la)];
+    const blr=P(12.97,77.59), nandi=P(13.37,77.68), pdy=P(11.93,79.83);
+    c.strokeStyle='#d6b45e'; c.lineWidth=1.4;
+    c.beginPath(); c.moveTo(nandi[0],nandi[1]); c.lineTo(blr[0],blr[1]);
+    c.quadraticCurveTo((blr[0]+pdy[0])/2,(blr[1]+pdy[1])/2-h*.12,pdy[0],pdy[1]); c.stroke();
+    // stops + labels
+    const lab=(pt,name,dx,dy,al)=>{
+      c.fillStyle='#d6b45e'; c.beginPath(); c.arc(pt[0],pt[1],3,0,7); c.fill();
+      c.textAlign=al||'left'; c.fillStyle='rgba(236,240,222,.8)'; c.font='500 11px "IBM Plex Mono", monospace';
+      c.fillText(name,pt[0]+dx,pt[1]+dy);
+    };
+    lab(nandi,'NANDI HILLS',10,4);
+    lab(blr,'BENGALURU',-10,4,'right');
+    lab(pdy,'PONDICHERRY',-10,4,'right');
+  }
+  let to; const redraw=()=>{clearTimeout(to);to=setTimeout(draw,120)};
+  draw(); window.addEventListener('resize',redraw);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(draw);
+})();
+
+renderToday();renderStays();renderDays();renderEchoes();renderIdeas();renderTodo();
+setInterval(()=>{$('nowClock').textContent='India time '+ist().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})},30000);
+</script>
+</body>
+</html>
